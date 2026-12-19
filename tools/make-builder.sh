@@ -24,4 +24,5 @@ echo 'builder ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/builder
 echo \"MAKEFLAGS=\\\"-j\\\$(nproc)\\\"\" >>/etc/makepkg.conf
 pacman -Scc --noconfirm >/dev/null"
 docker commit lindeck-os-builder-setup lindeck-os-builder:latest
-docker rmi lindeck-os-builder-base:latest >/dev/null
+docker rm lindeck-os-builder-setup >/dev/null
+docker rmi lindeck-os-builder-base:latest >/dev/null || true
