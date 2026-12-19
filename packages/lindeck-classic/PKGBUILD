@@ -1,0 +1,24 @@
+# LinDeck Classic: a desktop that works as Windows XP and 7 do (window manager and shell, Explorer,
+# Notepad, Calculator, Command Prompt, Picture Viewer, Task Manager, Control Panel). Built from this
+# repository's src/lindeck-classic (tools/build-packages.sh).
+pkgname=lindeck-classic
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="A desktop that works as Windows XP and 7 do, for screen reader users"
+arch=(any)
+url="https://github.com/aaron-gh/LinDeck"
+license=(GPL-3.0-or-later)
+depends=(python python-gobject python-xlib python-cairo gtk3 vte3 at-spi2-core adwaita-icon-theme librsvg
+	7zip libarchive gvfs libpulse xdg-user-dirs xdg-utils)
+optdepends=('linda: the screen reader the session starts'
+	'orca: a second screen reader'
+	'pavucontrol: Sounds and Audio Devices, Advanced'
+	'firefox: PDF documents'
+	'unrar: RAR archives 7-Zip cannot read'
+	'zstd: .zst files' 'lz4: .lz4 files' 'lzip: .lz files')
+provides=(xdg-terminal-exec)
+conflicts=(xdg-terminal-exec)
+
+package() {
+	"$startdir/../../src/lindeck-classic/install.sh" "$pkgdir"
+}

@@ -1,0 +1,25 @@
+#!/bin/sh
+# LinDeck Classic's session, as a login screen (LightDM, SDDM, GDM) starts it from
+# /usr/share/xsessions/lindeck-classic.desktop. LinDeck (the Android app) starts lindeck-wm itself.
+export XDG_CURRENT_DESKTOP=LinDeck XDG_SESSION_DESKTOP=lindeck-classic DESKTOP_SESSION=lindeck-classic
+# Accessibility for GTK and Qt programs.
+export GTK_MODULES="${GTK_MODULES:+$GTK_MODULES:}gail:atk-bridge" NO_AT_BRIDGE=0
+export QT_ACCESSIBILITY=1 QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 ACCESSIBILITY_ENABLED=1
+# LibreOffice picks its toolkit by desktop: GTK 3, which screen readers read, whatever the desktop.
+export SAL_USE_VCLPLUGIN=gtk3
+gsettings set org.gnome.desktop.interface toolkit-accessibility true 2>/dev/null
+if command -v dbus-update-activation-environment >/dev/null; then
+	dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP \
+		DESKTOP_SESSION GTK_MODULES NO_AT_BRIDGE QT_ACCESSIBILITY QT_LINUX_ACCESSIBILITY_ALWAYS_ON \
+		ACCESSIBILITY_ENABLED SAL_USE_VCLPLUGIN 2>/dev/null
+fi
+# The screen reader: LINDA, unless the user chose another in ~/.config/lindeck-wm/screen-reader
+# ("linda", "orca" or "none").
+reader=linda
+[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/lindeck-wm/screen-reader" ] &&
+	reader=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/lindeck-wm/screen-reader")
+case "$reader" in
+linda) command -v linda >/dev/null && (sleep 2; exec linda) & ;;
+orca) command -v orca >/dev/null && (sleep 2; exec orca --replace) & ;;
+esac
+exec lindeck-wm

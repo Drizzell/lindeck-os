@@ -1,0 +1,34 @@
+# The LINDA screen reader (NVDA for Linux), for Arch's Python, with its private modules from
+# linda-python. The commit is the one LinDeck's image builds.
+pkgname=linda
+_commit=206c5f26a828e46f0da9cd064c2a153636cdff2d
+pkgver=0.r206c5f2
+pkgrel=1
+pkgdesc="The NVDA screen reader for Linux"
+arch=(x86_64 aarch64)
+url="https://github.com/getlinda/linda"
+license=(GPL-2.0-or-later)
+depends=(python linda-python at-spi2-core gtk3 libpipewire liblouis espeak-ng icu libxkbcommon
+	python-gobject python-cairo python-xlib python-xkbcommon python-pywayland python-bleak python-cryptography
+	python-pyserial python-configobj python-requests python-url-normalize python-nh3 python-markdown
+	python-lxml python-pymdown-extensions python-mdx-gh-links python-pyphen python-regex unicode-cldr)
+makedepends=(git meson ninja rust clang pkgconf gettext wayland wayland-protocols)
+source=("git+https://github.com/getlinda/linda.git#commit=$_commit")
+sha256sums=(SKIP)
+
+build() {
+	cd "$srcdir/linda"
+	# LINDA's build runs Cargo offline: the crates first.
+	cargo fetch --locked --manifest-path engine/Cargo.toml
+	meson setup build --prefix=/usr --libexecdir=lib \
+		-Dpython=/usr/bin/python3 -Dprivate_modules=/usr/lib/linda/python \
+		-Ddoc_languages=en \
+		-Despeak_library=/usr/lib/libespeak-ng.so.1 -Despeak_data=/usr/share/espeak-ng-data \
+		-Dlouis_tables=/usr/share/liblouis/tables -Dkeyd_service=true
+	meson compile -C build
+}
+
+package() {
+	cd "$srcdir/linda"
+	meson install -C build --no-rebuild --destdir "$pkgdir"
+}

@@ -1,0 +1,8 @@
+#!/bin/bash
+# What LinDeck's RootfsInstaller.configure writes in an installation, written outside the chroot:
+# mkosi mounts the build's own /etc/resolv.conf in it.
+set -euo pipefail
+rm -f "$BUILDROOT/etc/resolv.conf"
+printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' >"$BUILDROOT/etc/resolv.conf"
+printf '127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n127.0.1.1 lindeck\n' >"$BUILDROOT/etc/hosts"
+echo lindeck >"$BUILDROOT/etc/hostname"

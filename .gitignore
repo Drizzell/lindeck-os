@@ -1,0 +1,5 @@
+repo/
+output/
+packages/*/src/
+packages/*/pkg/
+packages/*/*.pkg.tar.*

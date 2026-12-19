@@ -1,0 +1,73 @@
+#!/bin/bash
+# LinDeck Go's settings in the system tree, as LinDeck's setup.sh (with LINDECK_SETUP_DESKTOP=lindeck),
+# image-settings.sh and build-linda.sh make them on the phone, from LinDeck's own scripts (the build
+# source lindeck-distro, at /run/lindeck/distro as on the phone). The packages are installed already.
+# LinDeck Classic and LINDA come from their packages; LinDeck's copies of them are not installed.
+set -euo pipefail
+DISTRO_SRC=$SRCDIR/lindeck-distro
+[ -f "$DISTRO_SRC/session-base.sh" ] || { echo "No LinDeck distro scripts at $DISTRO_SRC"; exit 1; }
+mkdir -p /run/lindeck
+ln -sfn "$DISTRO_SRC" /run/lindeck/distro
+
+echo "== pacman for proot"
+# As setup.sh: pacman's Landlock sandbox and download user (setuid) don't work under proot, and proot
+# reports no free space; package documentation isn't extracted, but for LINDA's User Guide (Help in
+# LINDA's menu).
+sed -i -e 's/^DownloadUser/#DownloadUser/' -e 's/^CheckSpace/#CheckSpace/' -e '/^DisableSandbox/d' \
+	-e '/^NoExtract = usr\/share\/doc/d' \
+	-e '/^\[options\]/a DisableSandbox\nNoExtract = usr/share/doc/* usr/share/gtk-doc/* !usr/share/doc/linda/*' /etc/pacman.conf
+find /usr/share/doc -mindepth 1 -maxdepth 1 ! -name linda -exec rm -rf {} +
+rm -rf /usr/share/gtk-doc
+# A keyring for the build's own downloads (Fenrir's and yay's builds); RemoveFiles deletes it, and each
+# phone makes its own at the first session start (image-firstboot.sh).
+pacman-key --init
+pacman-key --populate archlinuxarm
+pacman -Sy --noconfirm
+
+echo "== Language"
+sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+locale-gen
+
+. /run/lindeck/distro/distro.sh
+. /run/lindeck/distro/session-base.sh
+
+echo "== Fenrir"
+bash /run/lindeck/distro/fenrir-setup.sh
+
+echo "== The Linux user"
+lindeck_user replace
+
+echo "== Display and sound"
+lindeck_display_sound
+
+echo "== LinDeck's session scripts"
+lindeck_helpers
+
+echo "== LINDA at LinDeck's paths"
+# LinDeck starts /opt/linda/bin/linda, its wrapper, which runs linda.real (as nixos-linda.sh sets up).
+install -d /opt/linda/bin /opt/linda/lib
+ln -sfn /usr/bin/linda /opt/linda/bin/linda.real
+install -m 755 /run/lindeck/distro/linda-wrapper.sh /opt/linda/bin/linda
+ln -sfn /usr/lib/linda /opt/linda/lib/linda
+# LINDA's autostart entry and menu entry run "linda": the wrapper comes first in PATH.
+ln -sfn /opt/linda/bin/linda /usr/local/bin/linda
+
+echo "== Image settings"
+# image-settings.sh's version, so that LinDeck doesn't apply it: the image is already as version 3
+# leaves an installation (LinDeck Classic, no MATE). Its LinDeck Classic programs come from the
+# package, not from lindeck-wm-setup.sh.
+install -d /etc/lindeck
+grep -o '^VERSION=[0-9]*' /run/lindeck/distro/image-settings.sh | cut -d= -f2 >/etc/lindeck/image-settings
+
+echo "== yay, for the AUR"
+as_user() {
+	runuser -u user -- env HOME=/home/user USER=user LANG=en_US.UTF-8 "$@"
+}
+as_user python3 /run/lindeck/distro/software.py aur-setup
+as_user xdg-user-dirs-update
+
+echo "== First session start"
+install -d /var/lib/lindeck
+: >/var/lib/lindeck/image-firstboot
+rm -rf /root/.cache /home/user/.cache /home/user/go
+rm -f /run/lindeck/distro

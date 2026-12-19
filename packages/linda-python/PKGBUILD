@@ -1,0 +1,63 @@
+# The LINDA screen reader's private Python modules, in /usr/lib/linda/python, which only LINDA
+# imports (as LINDA's own openSUSE package linda-python does): wxPython 4.3.2 with its bundled
+# wxWidgets 3.3 (Arch's python-wxpython is 4.2, whose lists screen readers can't read), and the
+# modules LINDA needs that Arch doesn't package. Versions and checksums: LINDA's uv.lock.
+pkgname=linda-python
+pkgver=4.3.2
+pkgrel=1
+pkgdesc="Private Python modules for the LINDA screen reader (wxPython 4.3.2 and others)"
+arch=(x86_64 aarch64)
+url="https://wxpython.org/"
+license=('LGPL-2.0-or-later WITH WxWindows-exception-3.1' Apache-2.0 MIT)
+depends=(python gtk3 webkit2gtk-4.1 libnotify gstreamer gst-plugins-base-libs libsm libxtst glu sdl2
+	python-numpy python-pillow python-six python-yaml python-requests python-attrs python-markdown
+	python-latex2mathml)
+makedepends=(python-setuptools python-pip python-wheel cython which)
+_private=/usr/lib/linda/python
+_pypi=https://files.pythonhosted.org/packages
+source=("$_pypi/0b/a7/da0cde189c0764e33ddb9f326005596956855de90d889a8025d517396ab6/wxpython-4.3.2.tar.gz"
+	"$_pypi/8f/ad/5c0159353022637afaeac3a5bd2d9e5e84336d4efa631310a7a81e9357ac/fast_diff_match_patch-2.1.0.tar.gz"
+	"$_pypi/e9/b4/d92b429ba4bfe5461faa358f84092eceb5ea8985cd2e448daf38bba17737/fuzzysearch-0.8.1.tar.gz"
+	"$_pypi/4e/5e/4f5fe4b89fde1dc3ed0eb51bd4ce4c0bca406246673d370ea2ad0c58d747/detect_secrets-1.5.0-py3-none-any.whl"
+	"$_pypi/f6/8a/500639fe4b0b1dfc7775633b9173d96a474bbc0811578e916595c9b323f0/L2M4M-1.0.4-py3-none-any.whl"
+	"$_pypi/74/82/9262a67313847fdcc6252a007f032924fe0c0b6d6b9ef0d0b1fa58952c72/markdown_link_attr_modifier-0.2.1-py3-none-any.whl"
+	"$_pypi/3a/9e/dcd1027f7fd193aed152e01c6651a197c36b858f2cd1425ad04cb31a34fc/mdx_truly_sane_lists-1.3-py3-none-any.whl"
+	"$_pypi/20/a7/84c96b61fd13205f2cafbe263cdb2745965974bdf3e0078f121dfeca5f02/schedule-1.2.2-py3-none-any.whl")
+noextract=(detect_secrets-1.5.0-py3-none-any.whl L2M4M-1.0.4-py3-none-any.whl
+	markdown_link_attr_modifier-0.2.1-py3-none-any.whl mdx_truly_sane_lists-1.3-py3-none-any.whl
+	schedule-1.2.2-py3-none-any.whl)
+sha256sums=(5531baa9344488a15081a6b2eaeb67af047d12a814cf657c082360ccc37204fb
+	ac402d7bff04a84f363cc5bfa948509bc4ef8442c6ebdd564c44dc39613bec40
+	e5f50962c6b1c3dfc6c8cdfd5e2604838c95cb10118e4cab518e5292e9e0b1c6
+	e24e7b9b5a35048c313e983f76c4bd09dad89f045ff059e354f9943bf45aa060
+	766e232b28cfdc6397e9c47162a938dba26e5ab90bddec8d82eccb7896ab46d1
+	6b4415319648cbe6dfb7a54ca12fa69e61a27c86a09d15f2a9a559ace0aa87c5
+	b9546a4c40ff8f1ab692f77cee4b6bfe8ddf9cccf23f0a24e71f3716fe290a37
+	5bef4a2a0183abf44046ae0d164cadcac21b1db011bdd8102e4a0c1e91e06a7d)
+
+build() {
+	cd "$srcdir/wxpython-$pkgver"
+	# LINDA sets its tray icon before its menu; wxWidgets' AppIndicator backend then crashes. GTK's
+	# status icon instead, as LINDA's openSUSE package builds it.
+	export DEFAULT_wxUSE_APPINDICATOR=no
+	python build.py --jobs="$(nproc)" --gtk3 build
+	cd "$srcdir"
+	# Arch Linux ARM's Python was built with distcc, and its build settings name distcc's compilers.
+	export CC=gcc CXX=g++ LDSHARED="gcc -shared" LDCXXSHARED="g++ -shared"
+	for d in fast_diff_match_patch-2.1.0 fuzzysearch-0.8.1; do
+		python -m pip wheel --no-deps --no-build-isolation --wheel-dir "$srcdir/wheels" "$srcdir/$d"
+	done
+}
+
+package() {
+	install -d "$pkgdir$_private"
+	cp -a "$srcdir/wxpython-$pkgver/wx" "$pkgdir$_private/"
+	# The runtime sonames only, no headers or tests (as LINDA's openSUSE package).
+	rm -f "$pkgdir$_private"/wx/libwx_*.so
+	rm -rf "$pkgdir$_private/wx/include" "$pkgdir$_private/wx/py/tests"
+	python -m pip install --no-deps --no-compile --no-index --target "$pkgdir$_private" \
+		"$srcdir"/wheels/*.whl "$srcdir"/*.whl
+	find "$pkgdir$_private" -name __pycache__ -type d -prune -exec rm -r {} +
+	find "$pkgdir$_private" -name '*.dist-info' -type d -prune -exec rm -r {} + 2>/dev/null || true
+	rm -rf "$pkgdir$_private/bin"
+}

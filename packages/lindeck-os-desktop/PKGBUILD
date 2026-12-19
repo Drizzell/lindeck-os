@@ -1,0 +1,30 @@
+# LinDeck OS's desktop: LinDeck Classic, the screen readers, the programs, codecs and fonts of the
+# image (as LinDeck's tools/image/packages.txt), and the system's identity file.
+pkgname=lindeck-os-desktop
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="LinDeck OS's desktop: LinDeck Classic, LINDA and the programs"
+arch=(any)
+url="https://github.com/aaron-gh/LinDeck"
+license=(GPL-3.0-or-later)
+depends=(
+	# The desktop and the screen readers.
+	lindeck-classic linda orca speech-dispatcher espeak-ng brltty python-brltty
+	# Web, mail, office, media.
+	firefox thunderbird libreoffice-fresh hunspell-en_us hyphen-en vlc vlc-plugins-all mpv audacity
+	transmission-gtk yt-dlp pavucontrol
+	# Codecs.
+	gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav ffmpeg libdvdcss
+	lame flac opus-tools sox
+	# Compressed Folders.
+	7zip unzip zip unrar libarchive zstd lz4 lzip xz bzip2 gzip
+	# Fonts.
+	ttf-dejavu noto-fonts noto-fonts-emoji ttf-liberation
+	# Tools; base-devel and git build AUR packages.
+	base-devel git sudo nano less wget rsync openssh htop man-db bash-completion xdg-utils xdg-user-dirs gvfs
+)
+
+package() {
+	install -d "$pkgdir/usr/lib/lindeck-os"
+	echo "$pkgver" >"$pkgdir/usr/lib/lindeck-os/version"
+}
