@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=LinDeck OS storage notice
+Exec=/usr/lib/lindeck-kernarium/storage-notice
+NoDisplay=true

@@ -21,6 +21,15 @@ tests/run.sh --reimport                                 # LinDeck Classic's and 
 `tools/ci-build.sh LINDECK_CHECKOUT OUTPUT_DIR` runs all of it, as LinDeck's
 `.github/workflows/image.yml` does to publish the image.
 
+## Kernarium
+
+On the `kernarium` branch, `image-kernarium/` is the same system as an image for the arm64 Linux
+runtime of [Kernarium](https://github.com/imxieyi/Kernarium) on iPhone: systemd, Xorg, LightDM straight
+into LinDeck Classic, PipeWire, in Czech. `tools/build-kernarium-image.sh` writes `lindeck.erofs` and
+its image boot policy `lindeck.imageboot`; copy both into Kernarium's Documents. Its init keeps the
+system's changes and `/home` on Kernarium's data disk (data layout 4). The workflow
+`kernarium-image.yml` builds it on GitHub's `ubuntu-24.04-arm`.
+
 ## License
 
 GPL-3.0-or-later. LINDA, wxPython and the other sources the packages build are under their own

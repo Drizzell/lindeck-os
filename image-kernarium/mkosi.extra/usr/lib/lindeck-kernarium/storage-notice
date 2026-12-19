@@ -1,0 +1,7 @@
+#!/bin/sh
+# Says again, once the desktop and its speech are up, why this start keeps changes in memory only
+# (the init writes the reason when the data disk is refused).
+PROBLEM=/run/lindeck-kernarium/problem
+[ -f "$PROBLEM" ] || exit 0
+sleep 15
+exec spd-say -l cs -w "$(cat "$PROBLEM")"

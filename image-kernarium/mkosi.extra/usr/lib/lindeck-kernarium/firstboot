@@ -1,0 +1,5 @@
+#!/bin/sh
+# The first start on a new data disk: pacman's keyring, which every installation makes for itself.
+set -eu
+pacman-key --init
+pacman-key --populate archlinuxarm

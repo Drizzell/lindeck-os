@@ -1,0 +1,46 @@
+#!/bin/bash
+# LinDeck OS's settings for Kernarium. The packages are installed already, and mkosi.extra's files are
+# in place. Unlike image/, nothing here is for proot: the system runs systemd as on a computer.
+set -euo pipefail
+
+echo "== Language"
+sed -i -e 's/^# *cs_CZ.UTF-8/cs_CZ.UTF-8/' -e 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+locale-gen
+printf 'LANG=cs_CZ.UTF-8\n' >/etc/locale.conf
+
+echo "== The Linux user"
+# "user", UID 1000, administrator through sudo without a password, logged in by LightDM.
+other=$(getent passwd 1000 | cut -d: -f1 || true)
+if [ -n "$other" ] && [ "$other" != user ]; then
+	userdel -r "$other" 2>/dev/null || userdel "$other"
+fi
+groupadd -rf autologin
+groups=
+for g in wheel audio video input render autologin; do
+	getent group "$g" >/dev/null && groups=${groups:+$groups,}$g
+done
+id user >/dev/null 2>&1 || useradd -m -u 1000 -s /bin/bash -G "$groups" user
+usermod -aG "$groups" user
+passwd -d user
+install -d -m 750 /etc/sudoers.d
+echo 'user ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/lindeck
+chmod 440 /etc/sudoers.d/lindeck
+runuser -u user -- env HOME=/home/user LANG=cs_CZ.UTF-8 xdg-user-dirs-update
+
+echo "== The image's own files"
+chown -R root:root /usr/lib/lindeck-kernarium /etc/lightdm/lightdm.conf.d /etc/X11/xorg.conf.d \
+	/etc/systemd/network/20-wired.network /etc/systemd/system/lindeck-kernarium-firstboot.service \
+	/etc/systemd/system/serial-getty@ttyS0.service.d /etc/xdg/autostart/lindeck-kernarium-storage-notice.desktop
+chmod 755 /usr/lib/lindeck-kernarium/init /usr/lib/lindeck-kernarium/firstboot /usr/lib/lindeck-kernarium/storage-notice
+# The new root's mount point (the init's overlay).
+install -d -m 755 /usr/lib/lindeck-kernarium/root
+# The init mounts / and the data disk itself; systemd keeps them as they are.
+printf '# The root is mounted by /usr/lib/lindeck-kernarium/init (or by Kernarium'"'"'s classic boot).\n' >/etc/fstab
+
+echo "== Services"
+systemctl enable systemd-networkd systemd-resolved lightdm linda-keyd lindeck-kernarium-firstboot
+systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
+systemctl set-default graphical.target
+
+echo "== Clean up"
+rm -rf /root/.cache /home/user/.cache

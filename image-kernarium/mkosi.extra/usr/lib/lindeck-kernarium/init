@@ -1,0 +1,115 @@
+#!/bin/sh
+# LinDeck OS's PID 1 under Kernarium's image boot (lindeck.imageboot beside lindeck.erofs names it:
+# init=/usr/lib/lindeck-kernarium/init, data_layout=4).
+#
+# Kernarium mounts the EROFS image read-only as / and attaches the data disk as /dev/ubdb: one GPT
+# partition, /dev/ubdb1, that the runtime makes and names kernarium-data-v4, and marks with
+# "KERNARIUM NEW USER DATA v1" at byte 1024 while nothing is on it. This init formats the partition
+# only when it carries that mark, checks it at every later boot, and refuses a disk of another layout.
+# It then starts systemd on an overlay: the image below, the data disk's system/upper above (settings
+# and the programs the user installs stay), with /home on the data disk's home.
+#
+# Whatever is wrong with the disk, the system still starts, its changes kept in memory only, and says
+# what is wrong aloud: here in Czech through espeak-ng, and again once the desktop is up
+# (lindeck-kernarium-storage-notice). Nothing on a disk this init does not recognise is changed.
+set -u
+export PATH=/usr/bin:/usr/sbin
+LAYOUT=4
+MARK='KERNARIUM NEW USER DATA v1'
+DISK=/dev/ubdb1
+STATE=/run/lindeck-kernarium
+DATA=$STATE/data
+LOWER=$STATE/lower
+MEMORY=$STATE/memory
+# The new root's mount point is in the image: /run moves into it.
+NEW=/usr/lib/lindeck-kernarium/root
+
+say() {
+	echo "lindeck-kernarium: $*"
+}
+
+# Speaks a sentence through the first sound card, straight to ALSA: no sound server runs yet.
+speak() {
+	timeout 30 sh -c 'espeak-ng -v cs --stdout "$1" | aplay -q -D plughw:0,0' sh "$1" >/dev/null 2>&1 || true
+}
+
+mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev
+mountpoint -q /proc || mount -t proc proc /proc
+mountpoint -q /sys || mount -t sysfs sysfs /sys
+mountpoint -q /run || mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /run
+mkdir -p "$DATA" "$LOWER" "$STATE/old"
+
+PROBLEM=
+refuse() {
+	PROBLEM=$1
+	mountpoint -q "$DATA" && umount "$DATA"
+	return 1
+}
+
+storage() {
+	local tries=0 type mark rc
+	while [ ! -b "$DISK" ]; do
+		tries=$((tries + 1))
+		[ "$tries" -le 300 ] || { refuse "Datový disk chybí."; return 1; }
+		sleep 0.1
+	done
+	type=$(blkid -p -s TYPE -o value "$DISK" 2>/dev/null)
+	if [ -z "$type" ]; then
+		mark=$(dd if="$DISK" bs=1 skip=1024 count=${#MARK} 2>/dev/null)
+		[ "$mark" = "$MARK" ] || { refuse "Datový disk má neznámý obsah. Nic jsem na něm nezměnil."; return 1; }
+		say "formatting the data disk"
+		mkfs.ext4 -q -b 4096 -m 0 -L kernarium-data -E lazy_itable_init=1,lazy_journal_init=1 "$DISK" ||
+			{ refuse "Datový disk se nepodařilo naformátovat."; return 1; }
+	elif [ "$type" != ext4 ]; then
+		refuse "Datový disk nemá souborový systém ext4. Nic jsem na něm nezměnil."
+		return 1
+	fi
+	e2fsck -p "$DISK"
+	rc=$?
+	[ "$rc" -le 1 ] || { refuse "Datový disk potřebuje opravu. Nic jsem na něm nezměnil."; return 1; }
+	mount -t ext4 -o noatime "$DISK" "$DATA" || { refuse "Datový disk se nepodařilo připojit."; return 1; }
+	if [ -f "$DATA/.layout" ]; then
+		[ "$(cat "$DATA/.layout")" = "$LAYOUT" ] ||
+			{ refuse "Datový disk patří k jinému systému. Nic jsem na něm nezměnil."; return 1; }
+	elif [ -z "$(ls -A "$DATA" | grep -vx lost+found)" ]; then
+		echo "$LAYOUT" >"$DATA/.layout"
+	else
+		refuse "Datový disk patří k jinému systému. Nic jsem na něm nezměnil."
+		return 1
+	fi
+	# Online growth, after the runtime grew the partition; nothing to do otherwise.
+	resize2fs "$DISK" >/dev/null 2>&1 || say "the data disk's file system was not grown"
+	mkdir -p "$DATA/system/upper" "$DATA/system/work"
+	if [ ! -d "$DATA/home" ]; then
+		mkdir -p "$DATA/home.new"
+		cp -a /home/. "$DATA/home.new/"
+		mv "$DATA/home.new" "$DATA/home"
+	fi
+	sync
+}
+
+mount --bind / "$LOWER"
+if storage; then
+	UPPER=$DATA/system/upper WORK=$DATA/system/work
+else
+	say "$PROBLEM"
+	mkdir -p "$MEMORY"
+	mount -t tmpfs -o mode=0755 tmpfs "$MEMORY"
+	mkdir -p "$MEMORY/upper" "$MEMORY/work"
+	UPPER=$MEMORY/upper WORK=$MEMORY/work
+	echo "$PROBLEM Změny se po restartu neuloží." >"$STATE/problem"
+	speak "$PROBLEM Změny se po restartu neuloží."
+fi
+if ! mount -t overlay overlay -o "lowerdir=$LOWER,upperdir=$UPPER,workdir=$WORK" "$NEW"; then
+	# No overlay: systemd on the read-only image, as a last resort.
+	say "the root overlay failed; starting on the read-only image"
+	speak "Systém se nepodařilo připravit. Spouštím ho jen pro čtení."
+	exec /usr/lib/systemd/systemd
+fi
+[ -z "$PROBLEM" ] && mount --bind "$DATA/home" "$NEW/home"
+for m in dev proc sys run; do
+	mount --move "/$m" "$NEW/$m"
+done
+cd "$NEW"
+pivot_root . "${STATE#/}/old"
+exec chroot . /usr/lib/systemd/systemd

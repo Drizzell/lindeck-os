@@ -1,0 +1,7 @@
+# Kernarium's network (SLiRP) gives eth0 an address and DNS by DHCP.
+[Match]
+Name=eth* en*
+
+[Network]
+DHCP=yes
+IPv6AcceptRA=yes

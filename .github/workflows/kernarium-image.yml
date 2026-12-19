@@ -1,0 +1,31 @@
+name: Kernarium image
+
+# Builds LinDeck OS for Kernarium (image-kernarium/, tools/ci-build-kernarium.sh): lindeck.erofs and
+# lindeck.imageboot, uploaded as the artifact lindeck-kernarium.
+
+on:
+  push:
+    branches: [kernarium]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache || true
+          df -h /
+
+      - name: Build
+        run: bash tools/ci-build-kernarium.sh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lindeck-kernarium
+          path: out/
+          if-no-files-found: error
+          compression-level: 0

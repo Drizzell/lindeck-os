@@ -1,0 +1,11 @@
+[Unit]
+Description=LinDeck OS first start: pacman's keyring
+ConditionPathExists=!/etc/pacman.d/gnupg/trustdb.gpg
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/lindeck-kernarium/firstboot
+
+[Install]
+WantedBy=multi-user.target

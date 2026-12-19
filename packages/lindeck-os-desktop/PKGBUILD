@@ -10,9 +10,9 @@ license=(GPL-3.0-or-later)
 depends=(
 	# The desktop and the screen readers.
 	lindeck-classic linda orca speech-dispatcher espeak-ng brltty python-brltty
-	# Web, mail, office, media.
-	firefox thunderbird libreoffice-fresh hunspell-en_us hyphen-en vlc vlc-plugins-all mpv audacity
-	transmission-gtk yt-dlp pavucontrol
+	# Web, office, media (the kernarium branch leaves out the mail program and the torrent client).
+	firefox libreoffice-fresh hunspell-en_us hyphen-en vlc vlc-plugins-all mpv audacity
+	yt-dlp pavucontrol
 	# Codecs.
 	gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav ffmpeg libdvdcss
 	lame flac opus-tools sox

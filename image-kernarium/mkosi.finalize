@@ -1,0 +1,5 @@
+#!/bin/bash
+# Written outside the chroot: mkosi mounts the build's own /etc/resolv.conf in it.
+set -euo pipefail
+ln -sfn /run/systemd/resolve/stub-resolv.conf "$BUILDROOT/etc/resolv.conf"
+printf '127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n127.0.1.1 lindeck\n' >"$BUILDROOT/etc/hosts"
