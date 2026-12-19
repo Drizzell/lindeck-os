@@ -28,7 +28,7 @@ This document is updated as each item is done. Status: **done**, **in progress**
 
 ### Step 1: packages and the image build
 
-Done 2026-12-19. Run on the emulator through LinDeck Go's Update System (Step 2). `tools/make-builder.sh` makes the build container; `tools/ci-build.sh` runs the whole build and the tests, as LinDeck's CI does.
+Done 2026-12-19. Run on the emulator through LinDeck Go's Update System (Step 2). First published 2026-12-19 by LinDeck's image workflow on GitHub's ubuntu-24.04-arm (1 hour; tests: LinDeck Classic 42 of 42, LINDA 5 of 5), with LinDeck 0.3.2 and LinDeck Go 0.1.3, the first versions with Update System. `tools/make-builder.sh` makes the build container; `tools/ci-build.sh` runs the whole build and the tests, as LinDeck's CI does.
 
 | Item | Status | Notes |
 |---|---|---|
