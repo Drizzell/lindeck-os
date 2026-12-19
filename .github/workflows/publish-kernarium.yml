@@ -1,0 +1,39 @@
+name: Publish Kernarium image
+
+# Publishes the artifact lindeck-kernarium of a Kernarium image build as release assets, so that
+# lindeck.erofs and lindeck.imageboot have fixed public URLs a phone's browser downloads directly.
+# Runs when this file changes on the kernarium branch; RUN_ID names the build, TAG the release.
+
+on:
+  push:
+    branches: [kernarium]
+    paths: ['.github/workflows/publish-kernarium.yml']
+
+env:
+  RUN_ID: '50547608675'
+  TAG: kernarium-image-1
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lindeck-kernarium
+          path: out
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd out
+          sha256sum -c SHA256SUMS
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "LinDeck OS for Kernarium ($TAG)" \
+            --notes "lindeck.erofs and lindeck.imageboot: copy both into Kernarium's folder (Files, On My iPhone, Kernarium), then choose lindeck.erofs under Emulator settings, Storage, Root filesystem." \
+            lindeck.erofs lindeck.imageboot SHA256SUMS
