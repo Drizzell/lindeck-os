@@ -30,15 +30,22 @@ runuser -u user -- env HOME=/home/user LANG=cs_CZ.UTF-8 xdg-user-dirs-update
 echo "== The image's own files"
 chown -R root:root /usr/lib/lindeck-kernarium /etc/lightdm/lightdm.conf.d /etc/X11/xorg.conf.d \
 	/etc/systemd/network/20-wired.network /etc/systemd/system/lindeck-kernarium-firstboot.service \
-	/etc/systemd/system/serial-getty@ttyS0.service.d /etc/xdg/autostart/lindeck-kernarium-storage-notice.desktop
-chmod 755 /usr/lib/lindeck-kernarium/init /usr/lib/lindeck-kernarium/firstboot /usr/lib/lindeck-kernarium/storage-notice
+	/etc/systemd/system/serial-getty@ttyS0.service.d /etc/xdg/autostart/lindeck-kernarium-storage-notice.desktop \
+	/etc/systemd/system/lindeck-kernarium-report.service /etc/systemd/system/lindeck-kernarium-report.timer \
+	/usr/lib/tmpfiles.d/lindeck-kernarium.conf
+chmod 755 /usr/lib/lindeck-kernarium/init /usr/lib/lindeck-kernarium/firstboot /usr/lib/lindeck-kernarium/storage-notice \
+	/usr/lib/lindeck-kernarium/report
 # The new root's mount point (the init's overlay).
 install -d -m 755 /usr/lib/lindeck-kernarium/root
 # The init mounts / and the data disk itself; systemd keeps them as they are.
 printf '# The root is mounted by /usr/lib/lindeck-kernarium/init (or by Kernarium'"'"'s classic boot).\n' >/etc/fstab
 
 echo "== Services"
-systemctl enable systemd-networkd systemd-resolved lightdm linda-keyd lindeck-kernarium-firstboot
+systemctl enable systemd-networkd systemd-resolved lightdm linda-keyd lindeck-kernarium-firstboot \
+	lindeck-kernarium-report.timer
+# A getty on tty0 (the active VT) or tty1 cancels the display manager's start (as in Kernarium's KDE
+# image); Kernarium's serial console (ttyS0) is the text console.
+systemctl mask getty@tty0.service getty@tty1.service
 systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
 systemctl set-default graphical.target
 

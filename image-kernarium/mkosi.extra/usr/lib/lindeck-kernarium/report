@@ -1,0 +1,44 @@
+#!/bin/bash
+# Writes a report of this boot onto the data disk, in the gap between its GPT and its partition
+# (bytes 512 KiB to 1 MiB of /dev/ubdb, which nothing else uses), so that it can be read from
+# Kernarium's lindeck-data.img over USB without mounting the disk; and says aloud, once a boot,
+# whether the desktop came up. Run by lindeck-kernarium-report.timer.
+set -u
+DISK=/dev/ubdb
+OFFSET=524288
+LIMIT=520000
+SPOKEN=/run/lindeck-kernarium/report-spoken
+
+collect() {
+	echo "== date"; date
+	echo "== mounts"; findmnt / /home 2>&1
+	echo "== storage problem"; cat /run/lindeck-kernarium/problem 2>&1
+	echo "== failed units"; systemctl --failed --no-pager 2>&1
+	echo "== jobs"; systemctl list-jobs --no-pager 2>&1
+	echo "== lightdm"; systemctl status lightdm --no-pager -l 2>&1 | head -40
+	echo "== getty tty1"; systemctl status getty@tty1 --no-pager 2>&1 | head -8
+	echo "== sessions"; loginctl list-sessions --no-pager 2>&1; loginctl seat-status seat0 --no-pager 2>&1 | head -30
+	echo "== devices"; ls -l /dev/dri /dev/fb* /dev/input /dev/snd /dev/uinput 2>&1
+	echo "== lightdm.log"; tail -n 80 /var/log/lightdm/lightdm.log 2>&1
+	echo "== x-0.log"; tail -n 40 /var/log/lightdm/x-0.log 2>&1
+	echo "== Xorg.0.log"; grep -E '\((EE|WW)\)|modeset|Output|[Ss]creen|fbdev' /var/log/Xorg.0.log 2>&1 | tail -n 80
+	echo "== session errors"; tail -n 80 /home/user/.xsession-errors 2>&1
+	echo "== linda-keyd"; systemctl status linda-keyd --no-pager -l 2>&1 | head -25
+	echo "== user services"; systemctl --user -M user@ --failed --no-pager 2>&1 | head -20
+	echo "== journal, warnings and worse"; journalctl -b -p warning --no-pager 2>&1 | tail -n 250
+}
+
+[ "$(cat /sys/block/ubdb/ubdb1/start 2>/dev/null)" -ge 2048 ] 2>/dev/null || exit 0
+body=$(collect | head -c "$LIMIT")
+{
+	printf 'LINDECK-REPORT v1\n%d\n' "$(printf '%s' "$body" | wc -c)"
+	printf '%s' "$body"
+} | dd of="$DISK" bs=4096 seek="$OFFSET" oflag=seek_bytes conv=notrunc,fsync status=none
+
+[ -e "$SPOKEN" ] && exit 0
+: >"$SPOKEN"
+if ! loginctl list-sessions --no-legend 2>/dev/null | grep -q seat0; then
+	timeout 30 sh -c 'espeak-ng -v cs --stdout "$1" | aplay -q -D plughw:0,0' sh \
+		"Grafické prostředí nenaběhlo. Záznam o startu je uložený na datovém disku." >/dev/null 2>&1
+fi
+exit 0

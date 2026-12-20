@@ -37,6 +37,8 @@ for p in thunderbird transmission-gtk; do
 	! pacman -r "$TREE" -Q "$p" >/dev/null 2>&1 || fail "$p is installed"
 done
 [ ! -e "$TREE/etc/pulse/client.conf.d/lindeck.conf" ] || fail "LinDeck Go's sound redirection is there"
+[ "$(readlink "$TREE/etc/systemd/system/getty@tty1.service")" = /dev/null ] || fail "getty@tty1 is not masked"
+[ -e "$TREE/etc/systemd/system/timers.target.wants/lindeck-kernarium-report.timer" ] || fail "no boot report"
 du -sh "$TREE"
 
 echo "== EROFS"

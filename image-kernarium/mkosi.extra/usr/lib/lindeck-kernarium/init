@@ -38,6 +38,7 @@ mountpoint -q /proc || mount -t proc proc /proc
 mountpoint -q /sys || mount -t sysfs sysfs /sys
 mountpoint -q /run || mount -t tmpfs -o mode=0755,nosuid,nodev tmpfs /run
 mkdir -p "$DATA" "$LOWER" "$STATE/old"
+speak "Startuji LinDeck."
 
 PROBLEM=
 refuse() {

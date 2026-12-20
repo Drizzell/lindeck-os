@@ -1,0 +1,7 @@
+[Unit]
+Description=LinDeck OS boot report on Kernarium's data disk
+ConditionPathExists=/dev/ubdb
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/lindeck-kernarium/report
