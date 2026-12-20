@@ -32,7 +32,11 @@ chown -R root:root /usr/lib/lindeck-kernarium /etc/lightdm/lightdm.conf.d /etc/X
 	/etc/systemd/network/20-wired.network /etc/systemd/system/lindeck-kernarium-firstboot.service \
 	/etc/systemd/system/serial-getty@ttyS0.service.d /etc/xdg/autostart/lindeck-kernarium-storage-notice.desktop \
 	/etc/systemd/system/lindeck-kernarium-report.service /etc/systemd/system/lindeck-kernarium-report.timer \
-	/usr/lib/tmpfiles.d/lindeck-kernarium.conf
+	/usr/lib/tmpfiles.d/lindeck-kernarium.conf /etc/ssh/sshd_config.d /etc/ssh/authorized_keys
+chmod 755 /etc/ssh/authorized_keys
+grep -q '^Include /etc/ssh/sshd_config.d/' /etc/ssh/sshd_config ||
+	sed -i '1i Include /etc/ssh/sshd_config.d/*.conf' /etc/ssh/sshd_config
+chmod 644 /etc/ssh/authorized_keys/user /etc/ssh/sshd_config.d/50-lindeck-kernarium.conf
 chmod 755 /usr/lib/lindeck-kernarium/init /usr/lib/lindeck-kernarium/firstboot /usr/lib/lindeck-kernarium/storage-notice \
 	/usr/lib/lindeck-kernarium/report
 # The new root's mount point (the init's overlay).
@@ -42,7 +46,7 @@ printf '# The root is mounted by /usr/lib/lindeck-kernarium/init (or by Kernariu
 
 echo "== Services"
 systemctl enable systemd-networkd systemd-resolved lightdm linda-keyd lindeck-kernarium-firstboot \
-	lindeck-kernarium-report.timer
+	lindeck-kernarium-report.timer sshd
 # A getty on tty0 (the active VT) or tty1 cancels the display manager's start (as in Kernarium's KDE
 # image); Kernarium's serial console (ttyS0) is the text console.
 systemctl mask getty@tty0.service getty@tty1.service

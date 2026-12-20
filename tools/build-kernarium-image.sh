@@ -39,6 +39,7 @@ done
 [ ! -e "$TREE/etc/pulse/client.conf.d/lindeck.conf" ] || fail "LinDeck Go's sound redirection is there"
 [ "$(readlink "$TREE/etc/systemd/system/getty@tty1.service")" = /dev/null ] || fail "getty@tty1 is not masked"
 [ -e "$TREE/etc/systemd/system/timers.target.wants/lindeck-kernarium-report.timer" ] || fail "no boot report"
+[ -e "$TREE/etc/systemd/system/multi-user.target.wants/sshd.service" ] || fail "sshd is not enabled"
 du -sh "$TREE"
 
 echo "== EROFS"
