@@ -44,14 +44,8 @@ install -d -m 755 /usr/lib/lindeck-kernarium/root
 # The init mounts / and the data disk itself; systemd keeps them as they are.
 printf '# The root is mounted by /usr/lib/lindeck-kernarium/init (or by Kernarium'"'"'s classic boot).\n' >/etc/fstab
 
-echo "== Services"
-systemctl enable systemd-networkd systemd-resolved lightdm linda-keyd lindeck-kernarium-firstboot \
-	lindeck-kernarium-report.timer sshd
-# A getty on tty0 (the active VT) or tty1 cancels the display manager's start (as in Kernarium's KDE
-# image); Kernarium's serial console (ttyS0) is the text console.
-systemctl mask getty@tty0.service getty@tty1.service
-systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
-systemctl set-default graphical.target
+# The services are enabled in mkosi.finalize: mkosi applies the presets (systemctl preset-all) after
+# this script, which would disable them again.
 
 echo "== Clean up"
 rm -rf /root/.cache /home/user/.cache

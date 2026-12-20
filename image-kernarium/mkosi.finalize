@@ -3,3 +3,12 @@
 set -euo pipefail
 ln -sfn /run/systemd/resolve/stub-resolv.conf "$BUILDROOT/etc/resolv.conf"
 printf '127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n127.0.1.1 lindeck\n' >"$BUILDROOT/etc/hosts"
+
+# The services, after mkosi's systemctl preset-all, which resets every unit to its preset (and fails
+# on a masked one). A getty on tty0 (the active VT) or tty1 cancels the display manager's start (as in
+# Kernarium's KDE image); Kernarium's serial console (ttyS0) is the text console.
+systemctl --root="$BUILDROOT" enable systemd-networkd.service systemd-resolved.service lightdm.service \
+	linda-keyd.service lindeck-kernarium-firstboot.service lindeck-kernarium-report.timer sshd.service
+systemctl --root="$BUILDROOT" mask getty@tty0.service getty@tty1.service
+systemctl --root="$BUILDROOT" --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
+systemctl --root="$BUILDROOT" set-default graphical.target
