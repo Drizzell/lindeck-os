@@ -38,11 +38,11 @@ for p in thunderbird transmission-gtk; do
 done
 [ ! -e "$TREE/etc/pulse/client.conf.d/lindeck.conf" ] || fail "LinDeck Go's sound redirection is there"
 [ "$(readlink "$TREE/etc/systemd/system/getty@tty1.service")" = /dev/null ] || fail "getty@tty1 is not masked"
-[ -e "$TREE/etc/systemd/system/timers.target.wants/lindeck-kernarium-report.timer" ] || fail "no boot report"
-[ -e "$TREE/etc/systemd/system/multi-user.target.wants/sshd.service" ] || fail "sshd is not enabled"
+[ -L "$TREE/etc/systemd/system/timers.target.wants/lindeck-kernarium-report.timer" ] || fail "no boot report"
+[ -L "$TREE/etc/systemd/system/multi-user.target.wants/sshd.service" ] || fail "sshd is not enabled"
 [ "$(readlink "$TREE/etc/systemd/system/display-manager.service")" = /usr/lib/systemd/system/lightdm.service ] ||
 	fail "LightDM is not the display manager"
-[ -e "$TREE/etc/systemd/system/multi-user.target.wants/linda-keyd.service" ] || fail "linda-keyd is not enabled"
+[ -L "$TREE/etc/systemd/system/multi-user.target.wants/linda-keyd.service" ] || fail "linda-keyd is not enabled"
 [ "$(readlink "$TREE/etc/systemd/system/default.target")" = /usr/lib/systemd/system/graphical.target ] ||
 	fail "the default target is not graphical.target"
 du -sh "$TREE"
